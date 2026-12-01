@@ -1,118 +1,135 @@
 #include <iostream>
-#include <string>
+#include <vector>
 using namespace std;
 
-struct Operation {
-    char type;
-    int  value;
-    string name;
-};
+int n;
+vector<vector<int> > adj;
+int visited[100];
 
-struct OpNode {
-    string opName;
-    OpNode* next;
-};
-
-void pushOp(OpNode*& top, string name) {
-    OpNode* n = new OpNode;
-    n->opName = name;
-    n->next = top;
-    top = n;
-}
-
-void popOp(OpNode*& top) {
-    if (top == NULL) return;
-    OpNode* temp = top;
-    top = top->next;
-    delete temp;
-}
-
-void printStack(OpNode* top) {
-    if (top == NULL) { cout << "(empty)"; return; }
-    string buf[50];
-    int cnt = 0;
-    OpNode* p = top;
-    while (p != NULL && cnt < 50) {
-        buf[cnt++] = p->opName;
-        p = p->next;
-    }
-    for (int i = cnt - 1; i >= 0; i--) {
-        cout << buf[i];
-        if (i > 0) cout << " -> ";
-    }
-}
-
-void findMacros(int cur, int target, int stepsLeft, int Mmax,
-                Operation ops[], int nOps,
-                OpNode*& stackTop, int& solutionNo, bool& found) {
-
-    if (cur == target) {
-        solutionNo++;
-        cout << "  Solution " << solutionNo << ": ";
-        printStack(stackTop);
-        cout << "\n";
-        found = true;
-        return;
-    }
-
-    if (stepsLeft == 0) return;
-
-    for (int i = 0; i < nOps; i++) {
-        int next = cur;
-        bool valid = true;
-
-        switch (ops[i].type) {
-            case '+': next = cur + ops[i].value; break;
-            case '-': next = cur - ops[i].value; break;
-            case '*': next = cur * ops[i].value; break;
-            case '/':
-                if (ops[i].value == 0) { valid = false; break; }
-                next = cur / ops[i].value;
-                break;
+void showAdjList() {
+    cout << "\n--- Adjacency List ---\n";
+    for (int i = 0; i < n; i++) {
+        cout << i << " : ";
+        for (int j = 0; j < adj[i].size(); j++) {
+            cout << adj[i][j] << " ";
         }
-
-        if (!valid) continue;
-        if (next < 0) continue;
-        if (next > Mmax) continue;
-
-        pushOp(stackTop, ops[i].name);
-        findMacros(next, target, stepsLeft - 1, Mmax,
-                   ops, nOps, stackTop, solutionNo, found);
-        popOp(stackTop);
+        cout << "\n";
     }
+}
+
+void doBFS(int start) {
+    for (int i = 0; i < n; i++) visited[i] = 0;
+    
+    int q[100];
+    int front = 0, rear = 0;
+    
+    visited[start] = 1;
+    q[rear++] = start;
+    
+    cout << "\nBFS Traversal: ";
+    while (front < rear) {
+        int curr = q[front++];
+        cout << curr << " ";
+        
+        for (int i = 0; i < adj[curr].size(); i++) {
+            int next = adj[curr][i];
+            if (visited[next] == 0) {
+                visited[next] = 1;
+                q[rear++] = next;
+            }
+        }
+    }
+    cout << "\n";
+}
+
+void doDFS(int curr) {
+    visited[curr] = 1;
+    cout << curr << " ";
+    
+    for (int i = 0; i < adj[curr].size(); i++) {
+        int next = adj[curr][i];
+        if (visited[next] == 0) {
+            doDFS(next);
+        }
+    }
+}
+
+bool detectCycle(int curr, int parent) {
+    visited[curr] = 1;
+    
+    for (int i = 0; i < adj[curr].size(); i++) {
+        int next = adj[curr][i];
+        
+        if (visited[next] == 0) {
+            if (detectCycle(next, curr)) {
+                return true;
+            }
+        }
+        else if (next != parent) {
+            return true;
+        }
+    }
+    return false;
 }
 
 int main() {
-    cout << "===== TASK 2: IDE Undo/Redo Macro Synthesizer =====\n";
-
-    int Sstart = 5;
-    int Starget = 20;
-    int K = 4;
-    int Mmax = 100;
-
-    Operation ops[4] = {
-        {'+', 3, "+3"},
-        {'*', 2, "*2"},
-        {'-', 5, "-5"},
-        {'/', 2, "/2"}
-    };
-    int nOps = 4;
-
-    cout << "Start = " << Sstart << ", Target = " << Starget
-         << ", Max steps = " << K << ", Overflow bound = " << Mmax << "\n";
-    cout << "Allowed ops: +3, *2, -5, /2\n\n";
-
-    OpNode* stackTop = NULL;
-    int solutionNo = 0;
-    bool found = false;
-
-    findMacros(Sstart, Starget, K, Mmax, ops, nOps, stackTop, solutionNo, found);
-
-    if (!found) {
-        cout << "No valid macro sequence found.\n";
-    } else {
-        cout << "\nTotal solutions found: " << solutionNo << "\n";
+    int e, u, v, start;
+    
+    cout << "Enter number of vertices: ";
+    cin >> n;
+    
+    adj.resize(n);
+    
+    cout << "Enter number of edges: ";
+    cin >> e;
+    
+    cout << "Enter the edges (u v):\n";
+    for (int i = 0; i < e; i++) {
+        cin >> u >> v;
+        if (u >= 0 && u < n && v >= 0 && v < n) {
+            adj[u].push_back(v);
+            if (u != v) {
+                adj[v].push_back(u);
+            }
+        } else {
+            cout << "Invalid edge (" << u << ", " << v << "). Skipping.\n";
+        }
     }
-
+    
+    showAdjList();
+    
+    cout << "\nEnter starting vertex: ";
+    cin >> start;
+    
+    if (start < 0 || start >= n) {
+        cout << "Invalid starting vertex! Exiting.\n";
+        return 0;
+    }
+    
+    doBFS(start);
+    
+    for (int i = 0; i < n; i++) visited[i] = 0;
+    cout << "DFS Traversal: ";
+    doDFS(start);
+    cout << "\n";
+    
+    for (int i = 0; i < n; i++) visited[i] = 0;
+    bool hasCycle = false;
+    
+    for (int i = 0; i < n; i++) {
+        if (visited[i] == 0) {
+            if (detectCycle(i, -1)) {
+                hasCycle = true;
+                break;
+            }
+        }
+    }
+    
+    if (hasCycle) {
+        cout << "\nResult: Cycle Detected in Graph\n";
+    } else {
+        cout << "\nResult: No Cycle Found in Graph\n";
+    }
+    
     return 0;
 }
